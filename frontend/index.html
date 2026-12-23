@@ -38,7 +38,7 @@ button:disabled{opacity:.55}.status{margin-top:14px;color:var(--cyan);white-spac
 <p class="hint">Use only videos you own or are authorized to process. The current MVP uses a basic transcript-based highlight detector; review each clip before publishing.</p>
 </main>
 <script>
-const API = localStorage.getItem("clipmaster_api") || "http://localhost:8000";
+const API = "https://clipmaster-ai-a8fx.onrender.com";
 async function processVideo(){
  const file=document.getElementById("video").files[0], status=document.getElementById("status"), btn=document.getElementById("go"), results=document.getElementById("results");
  results.innerHTML="";
