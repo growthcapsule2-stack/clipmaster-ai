@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipMaster AI</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#121a2b;--line:#283650;--muted:#9aabc4;--accent:#8b5cf6;--cyan:#22d3ee}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#20204a 0,#090d18 42%);font:15px system-ui;color:#f6f7fb}
+main{max-width:900px;margin:auto;padding:26px 16px 60px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#06b6d4);display:grid;place-items:center;font-size:22px}
+h1{font-size:clamp(28px,6vw,42px);margin:24px 0 6px}.sub{color:var(--muted);line-height:1.55}.panel{background:#111a2bdc;border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:20px;box-shadow:0 18px 55px #0005}
+label{display:block;font-weight:650;margin:14px 0 8px}input,select{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:#0b1220;color:white;font:inherit}
+input[type=file]{padding:12px}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:7px}
+button{border:0;border-radius:12px;padding:15px 18px;background:linear-gradient(100deg,#8b5cf6,#2563eb);color:white;font-weight:750;font-size:16px;width:100%;margin-top:18px}
+button:disabled{opacity:.55}.status{margin-top:14px;color:var(--cyan);white-space:pre-wrap}.result{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.result a{color:#67e8f9;font-weight:700}.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#28234b;color:#c4b5fd;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.grid{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
+</head>
+<body><main>
+<div class="brand"><div class="logo">✂</div><div><b>ClipMaster AI</b><div class="hint">Turn long videos into Shorts</div></div></div>
+<h1>Create clips in minutes.</h1>
+<p class="sub">Add a video you own or have permission to edit. ClipMaster transcribes speech, finds candidate moments and exports vertical clips with subtitles.</p>
+<div class="panel">
+<span class="pill">STEP 1 · VIDEO SOURCE</span>
+<label for="yt">YouTube link (optional reference)</label>
+<input id="yt" type="url" placeholder="https://www.youtube.com/watch?v=...">
+<div class="hint">A link alone cannot be processed. Upload the original video file below. This app does not download videos from YouTube.</div>
+<label for="video">Upload video file *</label>
+<input id="video" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,.mkv">
+<div class="grid">
+<div><label for="lang">Subtitle language</label><select id="lang"><option value="both">Auto detect (Hindi + English)</option><option value="hi">Hindi</option><option value="en">English</option></select></div>
+<div><label for="count">Number of clips</label><select id="count"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></div>
+</div>
+<label for="length">Target clip length</label><select id="length"><option value="20">20 seconds</option><option selected value="35">35 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select>
+<button id="go" onclick="processVideo()">Generate clips</button>
+<div id="status" class="status" role="status"></div>
+<div id="results"></div>
+</div>
+<p class="hint">Use only videos you own or are authorized to process. The current MVP uses a basic transcript-based highlight detector; review each clip before publishing.</p>
+</main>
+<script>
+const API = localStorage.getItem("clipmaster_api") || "http://localhost:8000";
+async function processVideo(){
+ const file=document.getElementById("video").files[0], status=document.getElementById("status"), btn=document.getElementById("go"), results=document.getElementById("results");
+ results.innerHTML="";
+ if(!file){status.textContent="Please choose a video file first.";return;}
+ const form=new FormData();
+ form.append("video",file);form.append("youtube_url",document.getElementById("yt").value);
+ form.append("subtitle_language",document.getElementById("lang").value);
+ form.append("max_clips",document.getElementById("count").value);
+ form.append("clip_length",document.getElementById("length").value);
+ btn.disabled=true;status.textContent="Uploading and processing… Transcription may take several minutes.";
+ try{
+  const res=await fetch(API+"/api/process",{method:"POST",body:form});
+  const data=await res.json();if(!res.ok)throw new Error(data.detail||"Processing failed");
+  status.textContent=`Done! Detected speech language: ${data.detected_language}. Video length: ${data.duration_seconds}s.`;
+  data.clips.forEach(c=>{
+   const row=document.createElement("div");row.className="result";
+   const title=document.createElement("b");title.textContent=`${c.name} · ${c.start}s–${c.end}s`;
+   const a=document.createElement("a");a.href=API+c.download_url;a.download="";a.textContent="Download MP4";
+   row.append(title,a);results.appendChild(row);
+  });
+ }catch(e){status.textContent="Error: "+e.message+"\nCheck that the backend is running and the API URL is correct.";}
+ finally{btn.disabled=false;}
+}
+</script>
+</body></html>
